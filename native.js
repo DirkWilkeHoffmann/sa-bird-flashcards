@@ -14,6 +14,18 @@ const IS_IOS_APP = IS_NATIVE && window.Capacitor.getPlatform?.() === "ios";
 const NATIVE_BUNDLE_ID = "za.co.sabirds.app";  // also the sign-in return address: za.co.sabirds.app://auth
 const nativePlugin = (name) => window.Capacitor?.Plugins?.[name];
 
+// One location prompt in the iPhone app: use the native plugin instead of WKWebView's own.
+if (IS_IOS_APP && window.Capacitor?.Plugins?.Geolocation) {
+  const geo = window.Capacitor.Plugins.Geolocation;
+  const shim = {
+    getCurrentPosition(ok, fail, opts) {
+      geo.getCurrentPosition({ enableHighAccuracy: !!opts?.enableHighAccuracy, timeout: opts?.timeout || 15000, maximumAge: opts?.maximumAge || 0 })
+        .then(ok, (e) => fail?.({ code: 1, message: String(e?.message || e) }));
+    },
+  };
+  try { Object.defineProperty(navigator, "geolocation", { value: shim, configurable: true }); } catch (e) {}
+}
+
 /* ---------- In the app ---------- */
 
 // An app's web view has no service worker, which downloads for offline use rely on: leave them out there.

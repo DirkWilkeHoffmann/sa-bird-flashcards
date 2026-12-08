@@ -72,7 +72,7 @@ async function moveHome(firstSync) {
   for (const k of MOVE_KEYS) { const v = localStorage.getItem(storeKey(k)); if (v != null) keep[k] = v; }
   const packed = btoa(unescape(encodeURIComponent(JSON.stringify(keep))));
   const url = `${NEW_HOME}${folder}#move=${encodeURIComponent(syncCode())}&keep=${encodeURIComponent(packed)}`;
-  const installed = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+  const installed = (typeof IS_NATIVE !== "undefined" && IS_NATIVE) || matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
   if (installed) {
     showToast("SA Birds has moved to sabirds.co.za. Your progress comes with you. Open it, add it to your Home Screen, then remove this one.",
       { action: { label: "Open", run: () => window.open(url, "_blank") }, ms: 30000 });

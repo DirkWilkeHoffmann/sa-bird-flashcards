@@ -19,7 +19,8 @@ let onboard = load(ONBOARD_KEY, null);  // { level, step, browser, done }
 const SKIPPED_KEY = "sabirds.onboardSkipped.v1";
 let reminder = false;  // showing only the "add to home screen" step to someone who's already playing
 
-const standalone = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+// The iPhone app (native.js) is an installed app too: no "add to home screen" steps in it.
+const standalone = () => IS_NATIVE || matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
 
 // Which phone and browser, from the user agent, for the right "add to home screen" steps.
 // Dev can try another with ?browser=ios-chrome, android-samsung, ios-inapp, … in the address.
