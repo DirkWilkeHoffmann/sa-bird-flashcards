@@ -271,8 +271,15 @@
       </div>
       <div class="account" id="account">
         <p class="note" id="accountStatus"></p>
+        <button class="btn apple" id="signInApple" type="button" hidden><span aria-hidden="true"></span> Sign in with Apple</button>
         <button class="btn google" id="signIn" type="button"><span aria-hidden="true">G</span> Sign in with Google</button>
         <button class="btn ghost small" id="signOut" type="button" hidden>Sign out</button>
+        <button class="btn ghost small delete-link" id="deleteAccountBtn" type="button" hidden>Delete my account</button>
+        <div class="delete-box" id="deleteBox" hidden>
+          <p class="note"><b>Delete your account and everything in it?</b> This removes your progress, streak, stickers, friends, quizzes and sign-in from our servers, and wipes SA Birds on this phone. It can't be undone.</p>
+          <button class="btn bad" id="deleteConfirm" type="button">Yes, delete everything</button>
+          <button class="btn ghost" id="deleteCancel" type="button">Keep my account</button>
+        </div>
         <p class="privacy-line"><a href="privacy.html" target="_blank" rel="noopener">How your data is used</a></p>
       </div>
       <div id="progressBody"></div>
@@ -428,6 +435,7 @@
   <script src="progress.js"></script>
   <script src="streak.js"></script>
   <script src="stickers.js"></script>
+  <script src="native.js"></script>
   <script src="vendor/supabase-2.45.4.js"></script>
   <script src="auth.js"></script>
   <script src="quiz.js"></script>

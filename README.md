@@ -11,6 +11,15 @@ It is a Progressive Web App: no App Store needed.
 2. Tap **Share → Add to Home Screen**.
 3. Open it from the new "SA Birds" icon — it runs full-screen like an app.
 
+## App Store and Google Play
+
+The same web app is also published as an iPhone app (Capacitor, web files bundled) and an Android app
+(a Trusted Web Activity that opens sabirds.co.za). Everything for the stores is in [`native/`](native/);
+the steps to release are in [docs/store-release.md](docs/store-release.md), the listing text and privacy form
+answers in [docs/store-listing.md](docs/store-listing.md). Native-only code is `native.js`, which does nothing
+on the website. Players can delete their account in the app (progress screen → *Delete my account*, database
+function `delete_my_account`), or follow [delete-account.html](delete-account.html).
+
 ## How it works
 
 - **First time:** a short walkthrough asks how well you know birds, where you bird and whether to

@@ -996,6 +996,13 @@ img.failed { visibility: hidden; }
 .privacy-line a { color: var(--tint); font-weight: 600; text-decoration: none; }
 .btn.google { width: 100%; color: #1f1f1f; background: #fff; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .12); }
 .btn.google span { font-weight: 800; color: #4285f4; font-size: 1.15rem; }
+/* Sign in with Apple, only inside the iPhone app: Apple's own look (black, or white in dark mode). */
+.btn.apple { width: 100%; margin-bottom: 8px; color: #fff; background: #000; }
+@media (prefers-color-scheme: dark) { .btn.apple { color: #000; background: #fff; } }
+.btn.apple span { font-size: 1.2rem; }
+.delete-link { margin-top: 8px; color: var(--bad); background: transparent; }
+.delete-box { margin-top: 12px; padding: 12px; border-radius: var(--radius-sm); background: color-mix(in srgb, var(--bad) 10%, transparent); }
+.delete-box .btn { margin-top: 8px; }
 
 /* ---------- Offline ---------- */
 .offline-open { width: 100%; margin-bottom: 10px; }

@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "za.co.sabirds.app",
+      "sha256_cert_fingerprints": [
+        "87:81:C1:26:62:9E:2C:CE:9E:D0:76:DD:31:68:B8:CB:36:40:3F:AD:82:8A:9C:66:A6:CA:15:9A:D1:56:AC:D5"
+      ]
+    }
+  }
+]

@@ -1,0 +1,14 @@
+{
+  "appId": "za.co.sabirds.app",
+  "appName": "SA Birds",
+  "webDir": "www",
+  "backgroundColor": "#1b2a22",
+  "ios": {
+    "contentInset": "never",
+    "scheme": "SA Birds",
+    "preferredContentMode": "mobile"
+  },
+  "plugins": {
+    "PushNotifications": { "presentationOptions": ["badge", "sound", "alert"] }
+  }
+}

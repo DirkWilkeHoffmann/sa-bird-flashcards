@@ -23,7 +23,9 @@ function renderAccount() {
     status.append("Signed in as ", email, ". Your progress is saved to this account.");
   }
   $("signIn").hidden = signedIn || !authClient;
+  $("signInApple").hidden = signedIn || !authClient || !IS_IOS_APP;  // Sign in with Apple: iPhone app only
   $("signOut").hidden = !signedIn;
+  $("deleteAccountBtn").hidden = !signedIn || !$("deleteBox").hidden;
   // While signed out, "Sign in" sits in the top bar and on the progress page.
   $("barSignIn").hidden = signedIn || !authClient;
   $("sheetSignIn").hidden = signedIn || !authClient;
@@ -43,6 +45,14 @@ async function linkAccount(user) {
 }
 
 async function signIn() {
+  // In the iPhone app Apple wants Sign in with Apple offered next to Google: ask which one.
+  if (IS_IOS_APP) { chooseNativeSignIn(); return; }
+  return signInWithGoogle();
+}
+
+async function signInWithGoogle() {
+  // The iPhone app signs in through the system browser sheet (Google blocks sign-in inside web views).
+  if (IS_NATIVE) return nativeGoogleSignIn();
   // Google refuses to sign in inside other apps' browsers (Facebook, Instagram, …).
   if (typeof device !== "undefined" && device.browser === "inapp") {
     const android = device.os === "android";
@@ -100,7 +110,44 @@ if (authClient) {
   });
 }
 
+/* ---------- Delete my account (the stores require this inside the app) ---------- */
+
+async function deleteAccount() {
+  const status = $("accountStatus");
+  $("deleteConfirm").disabled = $("deleteCancel").disabled = true;
+  status.textContent = "Deleting your account…";
+  const { error } = await authClient.rpc("delete_my_account", { p_device_key: load(SYNC_CODE_KEY, null) });
+  if (error) {
+    $("deleteConfirm").disabled = $("deleteCancel").disabled = false;
+    status.textContent = "Couldn't delete your account. Check your connection and try again, or email wilkehoffmann@gmail.com.";
+    return;
+  }
+  // Gone from the server. Now this phone: notifications, the sign-in and everything stored here.
+  try { (await (await navigator.serviceWorker?.ready)?.pushManager?.getSubscription())?.unsubscribe(); } catch { /* none */ }
+  await authClient.auth.signOut({ scope: "local" }).catch(() => {});
+  const prefix = storeKey("sabirds.");
+  for (const k of Object.keys(localStorage)) if (k.startsWith(prefix)) localStorage.removeItem(k);
+  status.textContent = "Your account and its data have been deleted.";
+  showToast("Your account was deleted.", { ms: 2500 });
+  setTimeout(() => location.replace(location.pathname), 1800);
+}
+
+function askDelete(open) {
+  $("deleteBox").hidden = !open;
+  $("deleteAccountBtn").hidden = open || !account;
+  $("deleteConfirm").disabled = $("deleteCancel").disabled = false;
+}
+$("deleteAccountBtn").addEventListener("click", () => askDelete(true));
+$("deleteCancel").addEventListener("click", () => askDelete(false));
+$("deleteConfirm").addEventListener("click", deleteAccount);
+// The web page for deleting an account (delete-account.html) links here.
+if (new URLSearchParams(location.search).has("deleteAccount")) {
+  history.replaceState(null, "", location.pathname);
+  setTimeout(() => $("progressBtn").click(), 1200);
+}
+
 $("signIn").addEventListener("click", signIn);
+$("signInApple").addEventListener("click", () => nativeAppleSignIn());
 $("barSignIn").addEventListener("click", () => signInFrom("bar"));
 $("sheetSignIn").addEventListener("click", () => signInFrom("progress"));
 $("signOut").addEventListener("click", signOut);

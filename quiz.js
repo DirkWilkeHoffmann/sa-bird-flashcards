@@ -442,12 +442,14 @@ async function changeQuizName() {
 
 /* ---------- Notifications (web push) ---------- */
 
-const pushSupported = () => "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+const pushSupported = () => IS_IOS_APP ? Boolean(nativePlugin("PushNotifications"))
+  : "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+const pushPermission = () => (IS_IOS_APP ? nativePushPerm : Notification.permission);  // "default" = not asked yet
 
 // Only while notifications could be turned on and aren't yet: one row. (Without them, a dot on the
 // quiz button shows new invites.)
 function pushRow() {
-  if (!pushSupported() || Notification.permission !== "default") return null;
+  if (!pushSupported() || pushPermission() !== "default") return null;
   let busy = false;
   return actionRow("bell", "Turn on notifications", async () => {
     if (busy) return;
@@ -479,6 +481,11 @@ async function pushCall(body) {
 async function enablePush(ask = false) {
   if (!pushSupported() || !quizOn()) return false;
   try {
+    if (IS_IOS_APP) {  // Apple's push service (native.js)
+      const ok = await nativeEnablePush(ask);
+      if (ok && ask) logEvent("quiz", null, { step: "push" });
+      return ok;
+    }
     if (Notification.permission !== "granted") {
       if (!ask) return false;
       if (await Notification.requestPermission() !== "granted") return false;

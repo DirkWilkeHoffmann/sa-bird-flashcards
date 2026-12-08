@@ -59,9 +59,10 @@ jobs:
             sed -i "s/\"name\": \"SA Bird Flashcards\"/\"name\": \"SA Birds $label\"/; s/\"short_name\": \"SA Birds\"/\"short_name\": \"Birds $label\"/" "$env/manifest.webmanifest"
             sed -i "s/content=\"SA Birds\"/content=\"Birds $label\"/; s/<title>SA Bird Flashcards<\/title>/<title>SA Birds $label<\/title>/" "$env/index.html"
             if [ -d "$env/icons/$env" ]; then cp "$env/icons/$env/"*.png "$env/icons/"; fi
+            rm -rf "$env/native"  # the store apps' projects are not part of the website
             mv "$env" "site/$env"
           done
-          rm -rf site/.git
+          rm -rf site/.git site/native
 
       - uses: actions/configure-pages@v5
 

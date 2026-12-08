@@ -1,4 +1,7 @@
-// Quiz notifications (web push): "Dirk invited you to a quiz" and "Everyone's played".
+// Quiz notifications: "Dirk invited you to a quiz" and "Everyone's played". Web push for browsers and
+// the Android app; Apple's push service (APNs) for the iPhone app, once these secrets are set:
+//   APNS_KEY (the .p8 file's text), APNS_KEY_ID, APNS_TEAM_ID, and optionally APNS_TOPIC (the app's
+//   bundle id, default za.co.sabirds.app). Without them iPhone-app players simply get no notification.
 // See docs/plan-friend-quizzes.md.
 //
 //   POST {type: "key"}                      → { key }: the public VAPID key the app subscribes with
@@ -46,13 +49,69 @@ async function userOf(req: Request) {
   return data?.user ?? null;
 }
 
+// ---- Apple push (iPhone app) ----
+const APNS_HOSTS = ["https://api.push.apple.com", "https://api.sandbox.push.apple.com"];
+let apnsJwt: { token: string; at: number } | null = null;
+
+const b64url = (data: Uint8Array | string) => {
+  const bytes = typeof data === "string" ? new TextEncoder().encode(data) : data;
+  return btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+};
+
+async function apnsToken(): Promise<string | null> {
+  const pem = Deno.env.get("APNS_KEY"), kid = Deno.env.get("APNS_KEY_ID"), iss = Deno.env.get("APNS_TEAM_ID");
+  if (!pem || !kid || !iss) return null;
+  if (apnsJwt && Date.now() - apnsJwt.at < 40 * 60 * 1000) return apnsJwt.token;  // Apple wants one under an hour old
+  const der = Uint8Array.from(atob(pem.replace(/-----[^-]+-----|\s/g, "")), (c) => c.charCodeAt(0));
+  const key = await crypto.subtle.importKey("pkcs8", der, { name: "ECDSA", namedCurve: "P-256" }, false, ["sign"]);
+  const head = `${b64url(JSON.stringify({ alg: "ES256", kid }))}.${b64url(JSON.stringify({ iss, iat: Math.floor(Date.now() / 1000) }))}`;
+  const sig = new Uint8Array(await crypto.subtle.sign({ name: "ECDSA", hash: "SHA-256" }, key, new TextEncoder().encode(head)));
+  apnsJwt = { token: `${head}.${b64url(sig)}`, at: Date.now() };
+  return apnsJwt.token;
+}
+
+// true = delivered, false = the device token is dead (remove it), null = couldn't send (keep it).
+async function sendApns(deviceToken: string, message: Record<string, unknown>): Promise<boolean | null> {
+  const jwt = await apnsToken();
+  if (!jwt) return null;
+  const body = JSON.stringify({
+    aps: { alert: { title: message.title, body: message.body }, sound: "default", "thread-id": message.tag },
+    round: message.round,
+  });
+  // Phones running a build from Xcode use Apple's sandbox, TestFlight and the App Store use the real one.
+  for (const host of APNS_HOSTS) {
+    const r = await fetch(`${host}/3/device/${deviceToken}`, {
+      method: "POST",
+      headers: {
+        authorization: `bearer ${jwt}`, "apns-topic": Deno.env.get("APNS_TOPIC") || "za.co.sabirds.app",
+        "apns-push-type": "alert", "apns-priority": "10", "apns-expiration": String(Math.floor(Date.now() / 1000) + 86400),
+      },
+      body,
+    });
+    if (r.ok) return true;
+    const reason = (await r.json().catch(() => ({}))).reason;
+    if (r.status === 410 || reason === "Unregistered") return false;
+    if (reason === "BadDeviceToken" || reason === "DeviceTokenNotForTopic") continue;  // try the other Apple server
+    console.error("apns failed", r.status, reason);
+    return null;
+  }
+  return false;
+}
+
 // Sends one message to every phone of these players on the round's build (Dev or main).
 async function send(userIds: string[], env: string, message: Record<string, unknown>) {
   if (!userIds.length) return 0;
   await keys();
   const { data: subs } = await db.from("push_subscriptions").select("*").in("user_id", userIds).eq("env", env);
   let sent = 0;
-  await Promise.all((subs || []).filter((s) => PUSH_HOSTS.test(s.endpoint)).map(async (s) => {
+  await Promise.all((subs || []).filter((s) => s.kind === "apns").map(async (s) => {
+    try {
+      const ok = await sendApns(s.endpoint.replace(/^apns:/, ""), message);
+      if (ok) sent++;
+      else if (ok === false) await db.from("push_subscriptions").delete().eq("endpoint", s.endpoint);
+    } catch (e) { console.error("apns error", (e as Error).message); }
+  }));
+  await Promise.all((subs || []).filter((s) => s.kind !== "apns" && PUSH_HOSTS.test(s.endpoint)).map(async (s) => {
     try {
       await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } },
         JSON.stringify(message), { TTL: 24 * 60 * 60, urgency: "high" });

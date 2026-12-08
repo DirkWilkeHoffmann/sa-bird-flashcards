@@ -86,8 +86,7 @@ uses it with beginners and old hands). Main points, most-asked first:
 8. **"Birds near me" didn't work** for one tester (had to pick South Africa). Find out why:
    location permission denied, slow GPS or an in-app browser; show a clear message and fall back to
    choosing an area.
-9. **Play Store** (asked once). Same wrapping work as the App Store (Bigger next steps 9); Google's
-   is $25 once and a Trusted Web Activity is enough.
+9. **Play Store** (asked once). Planned with the App Store: see Bigger next steps 9.
 
 Question to answer, not build: *are the photos open-source from the internet?* (Peter Thorpe)
 They are Creative Commons-licensed photos from iNaturalist research-grade records, credited to
@@ -180,11 +179,38 @@ Full write-up: the "SA Birds Progression Review" page (flow charts of every rule
    on Dev.)
 
 ## Bigger next steps
-9. **App Store.**
-   - Wrap the web app as a native app (e.g. Capacitor), which needs a $99/year Apple Developer
-     account and Apple review.
-   - Apple rejects apps that are "just a website", so offline mode, haptics and sign-in help.
-   - Needs: app name, icon set, screenshots, privacy policy (done: `privacy.html`), support email.
+9. **App Store and Play Store** (decided 8 Dec 2026; **built 8 Dec, ready to submit**: see
+   [store-release.md](store-release.md) for what's left for Dirk: accounts, Supabase and Apple settings,
+   testing on a real iPhone, the Play closed test).
+   - **One repo, same code.** The web app stays plain JavaScript and stays the same; no React
+     Native, no separate repos. The store apps live in `ios/` and `android/` folders here, so one
+     commit updates the web and both apps. Native-only paths check
+     `window.Capacitor?.isNativePlatform()`, which is false on the web.
+   - **Android: Trusted Web Activity** (Bubblewrap). The app opens sabirds.co.za full screen in
+     Chrome, so web push, Google sign-in and offline work unchanged, and web releases reach it
+     straight away. Needs `/.well-known/assetlinks.json` on sabirds.co.za. $25 once; a new personal
+     account must run a closed test with 12 testers for 14 days first.
+   - **iOS: Capacitor, web files bundled into the app** (not loaded live from sabirds.co.za).
+     Works offline from the first launch and is safer against Apple's "just a website" rule (4.2).
+     A build script copies the web files into the app; code changes then need a new App Store
+     build and review (data and photos still come from the network). Over-the-air updates
+     (e.g. Capgo) can come later. $99 a year.
+   - **Needed for both stores first (also on the web):**
+     - **Delete my account** in the app, plus a database function that removes the profile,
+       progress, stickers, quiz awards, friendships and push subscriptions (Apple 5.1.1(v); Google
+       also wants a web page for it).
+     - **Privacy policy rewrite** (`privacy.html`): add friends, quizzes, invite links, stickers
+       and push subscriptions, the new hosting, and in-app deletion.
+   - **iOS only:**
+     - Google sign-in through a native plugin: Google blocks the `signInWithOAuth` redirect
+       (`auth.js`) inside an app's web view.
+     - **Sign in with Apple** next to Google (Apple 4.8), also set up in Supabase.
+     - Native push (APNs) for quiz notifications: web push (`quiz.js`) doesn't run in the app;
+       `quiz-push` sends to APNs as well.
+     - Haptics, a 1024×1024 icon without transparency, iPhone screenshots, and a reviewer login
+       in the review notes.
+   - **Play only:** a 1024×500 feature graphic and phone screenshots.
+   - **Order:** account deletion and privacy policy → Android → iOS.
 10. **Tester feedback.** First round collected (5 Nov), see "Tester feedback from the release" above.
 11. **Smaller ideas:**
     - Calls for birds that are only available offline because their photos were kept.
